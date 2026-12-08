@@ -50,7 +50,7 @@ table.t tr.sel td:first-child{box-shadow:inset 4px 0 0 var(--gold-l);color:var(-
 .kpi .v small{font-size:13px;font-weight:500;opacity:.8}
 .kpi .d{font-size:12.5px;color:#cfdcf2;line-height:1.3}
 .kpi .g{position:absolute;top:7px;right:7px;width:26px;height:26px;border-radius:7px;background:var(--bar);color:#fff;font-family:var(--font-h);font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center}
-.up{color:#9fe3c4}.dn{color:#ffb3bf}
+.up{color:#8fb8ff}.dn{color:#ffb3bf}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;min-width:0;position:relative}
 .card::before{content:"";position:absolute;left:18%;right:18%;top:-1px;height:2px;background:linear-gradient(90deg,transparent,var(--gold-l),transparent)}
 .card>h2{font-size:16px;text-align:center}
