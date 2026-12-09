@@ -174,20 +174,20 @@ function trendSvg(P,W,H){const A=monthAgg(trendRows()),mk=S.mode==='month'&&S.m!
  return lineChart({labels:A.map(x=>thMonthLabel(x.m)),series:[{name:'รายได้',color:P.s[0],vals:A.map(x=>x.revenue)},{name:'ค่าใช้จ่าย',color:P.s[1],vals:A.map(x=>x.cost)},{name:'ผลสุทธิ',color:P.s[2],vals:A.map(x=>x.net)}],fmt:(v,full)=>full?fmtSigned(v)+' บาท':fmtS(v),W,H:H||Math.round(Math.max(220,W*.36)),P,acts:A.map(x=>'month:'+x.m),mark:mk})}
 
 /* ---------- shell ---------- */
-const ICON={home:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',profit:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',analysis:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/>',records:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11"/>',check:'<path d="M4 12l5 5L20 6"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'};
-const PAGES=[['home','หน้าหลัก','หน้าหลัก'],['profit','ผลประกอบการ DC','DC'],['analysis','วิเคราะห์ปัญหา','วิเคราะห์'],['records','ตารางข้อมูล','ตาราง']];if(window.ADMIN){PAGES.push(['check','ตรวจสอบข้อมูล','ตรวจสอบ'],['settings','ตั้งค่า','ตั้งค่า'])}
+const ICON={home:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',profit:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',analysis:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/>',records:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11"/>',check:'<path d="M4 12l5 5L20 6"/>',ytd:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 17v-3M12 17v-5M17 17v-2"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'};
+const PAGES=[['home','หน้าหลัก','หน้าหลัก'],['profit','ผลประกอบการ DC','DC'],['analysis','วิเคราะห์ปัญหา','วิเคราะห์'],['records','ตารางข้อมูล','ตาราง']];if(window.ADMIN){PAGES.splice(1,0,['ytd','สรุป YTD','YTD']);PAGES.push(['check','ตรวจสอบข้อมูล','ตรวจสอบ'],['settings','ตั้งค่า','ตั้งค่า'])}
 const ic=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 const $=s=>document.querySelector(s);
 function renderShell(){
  const he=document.getElementById('hdr-export');if(he)he.hidden=!window.ADMIN;
  const seg=(arr,val,act)=>arr.map(([k,t])=>`<button data-act="${act}:${k}" aria-pressed="${String(val)===String(k)}">${t}</button>`).join('');
  $('#seg-group').innerHTML=seg([['','รถทั้งหมด'],['Dry','Dry'],['Cool','Cool']],S.type,'type');
- $('#seg-mode').innerHTML=seg([['month','รายเดือน'],['cumulative','สะสม']],S.mode,'mode');
+ const yt=S.page==='ytd';$('#seg-mode').innerHTML=seg([['month','รายเดือน'],['cumulative','สะสม']],S.mode,'mode');$('#seg-mode').style.display=yt?'none':'';
  const opt=(v,t,cur)=>`<option value="${esc(v)}"${String(v)===String(cur)?' selected':''}>${esc(t)}</option>`;
- const mo=[['ALL',S.mode==='month'?'ทุกเดือน':'สะสมทั้งหมด'],...months.map(m=>[m,(S.mode==='month'?'':'ถึง ')+thMonthLabel(m)])];
+ const mo=yt?months.map(m=>[m,'YTD ถึง '+thMonthLabel(m)]).reverse():[['ALL',S.mode==='month'?'ทุกเดือน':'สะสมทั้งหมด'],...months.map(m=>[m,(S.mode==='month'?'':'ถึง ')+thMonthLabel(m)])];
  const dcs=[...dcNames.entries()].filter(([c])=>!S.zone||zoneOf(c)===S.zone).sort((a,b)=>a[0].localeCompare(b[0]));
  const ae=document.activeElement&&document.activeElement.id==='f-plate';
- $('#filters').innerHTML=`<select id="f-month" aria-label="เดือน">${mo.map(([v,t])=>opt(v,t,S.m)).join('')}</select><select id="f-zone" aria-label="ภาค">${opt('','ทุกภาค',S.zone)}${zones.map(z=>opt(z,z,S.zone)).join('')}</select><select id="f-dc" aria-label="DC">${opt('','ทุก DC',S.dc)}${dcs.map(([c,n])=>opt(c,n,S.dc)).join('')}</select><select id="f-rev" aria-label="สถานะรายได้">${opt('','ทุกสถานะรายได้',S.rev)}${opt('มีรายได้','มีรายได้',S.rev)}${opt('ไม่มีรายได้','ไม่มีรายได้',S.rev)}</select><input type="search" id="f-plate" placeholder="ค้นหาทะเบียน" aria-label="ค้นหาทะเบียนรถ" value="${esc(S.plate)}">`;
+ $('#filters').innerHTML=`<select id="f-month" aria-label="เดือน">${mo.map(([v,t])=>opt(v,t,yt&&S.m==='ALL'?lastM:S.m)).join('')}</select><select id="f-zone" aria-label="ภาค">${opt('','ทุกภาค',S.zone)}${zones.map(z=>opt(z,z,S.zone)).join('')}</select><select id="f-dc" aria-label="DC">${opt('','ทุก DC',S.dc)}${dcs.map(([c,n])=>opt(c,n,S.dc)).join('')}</select><select id="f-rev" aria-label="สถานะรายได้">${opt('','ทุกสถานะรายได้',S.rev)}${opt('มีรายได้','มีรายได้',S.rev)}${opt('ไม่มีรายได้','ไม่มีรายได้',S.rev)}</select><input type="search" id="f-plate" placeholder="ค้นหาทะเบียน" aria-label="ค้นหาทะเบียนรถ" value="${esc(S.plate)}">`;
  if(ae){const n=$('#f-plate');n.focus();const l=n.value.length;try{n.setSelectionRange(l,l)}catch(x){}}
  const nav=i=>PAGES.map(p=>`<button data-act="page:${p[0]}"${S.page===p[0]?' aria-current="page"':''}>${ic(p[0])}<span>${p[i]}</span></button>`).join('');
  $('#tab').innerHTML=nav(2);$('#rail-nav').innerHTML=nav(1)}
@@ -307,7 +307,7 @@ function openSheet(html){const o=$('#ov');o.hidden=false;$('#sheet').innerHTML=`
 function closeSheet(){$('#ov').hidden=true}
 
 /* ---------- render + events ---------- */
-function render(keepScroll){if(!VIEW[S.page]||(!window.ADMIN&&(S.page==='check'||S.page==='settings')))S.page='home';renderShell();const y=window.scrollY;$('#view').innerHTML=VIEW[S.page]();window.scrollTo(0,keepScroll?y:0)}
+function render(keepScroll){if(!VIEW[S.page]||(!window.ADMIN&&(S.page==='check'||S.page==='settings'||S.page==='ytd')))S.page='home';renderShell();const y=window.scrollY;$('#view').innerHTML=VIEW[S.page]();window.scrollTo(0,keepScroll?y:0)}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const[a,...rest]=t.dataset.act.split(':'),v=rest.join(':');
  if(a==='close'){closeSheet();return}
  if(a==='car'){carSheet(rest[0],rest[1]);return}
@@ -334,7 +334,7 @@ document.addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.c
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 let rt;let lastW=innerWidth;addEventListener('resize',()=>{if(innerWidth===lastW)return;lastW=innerWidth;clearTimeout(rt);rt=setTimeout(()=>render(true),200)});
 window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>render(true));
-if(window.ADMIN){const sj=document.createElement('script');sj.src='share.js?v='+(window.VPL_V||1);document.body.appendChild(sj)}
+if(window.ADMIN){const sj=document.createElement('script');sj.src='share.js?v='+(window.VPL_V||1);document.body.appendChild(sj);const yj=document.createElement('script');yj.src='ytd.js?v='+(window.VPL_V||1);document.body.appendChild(yj)}
 window.FX={S,render,kpiData,applyFilters,dcRows,zoneRows,cmpRows,matrixRows,analysisRows};
 
 /* ---------- admin: data check, file import, months ---------- */
