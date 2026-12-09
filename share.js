@@ -6,12 +6,12 @@ const bwX=(m,v)=>!Number.isFinite(v)?'–':m.pct?v.toFixed(1)+'%':m.id==='net'?f
 function bwPick(list,m,n){const all=list.filter(x=>Number.isFinite(m.f(x))&&(!m.min||x.vehicleCount>=m.min)).sort((a,b)=>m.hi?m.f(b)-m.f(a):m.f(a)-m.f(b)),k=Math.min(n,Math.floor(all.length/2));return{all,best:all.slice(0,k),worst:all.slice(all.length-k).reverse()}}
 function bwData(m){return{dc:bwPick(dcAgg(applyFilters({dc:''})),m,5),zn:bwPick(zoneAgg(applyFilters({zone:'',dc:''})),m,3)}}
 /* ผลราย DC (A4 แนวตั้ง): ใช้ dcAgg / zoneAgg / prevSpec เดิม ไม่คำนวณใหม่ */
-function dcPageList(ids){const p=prevSpec(),cur=dcAgg(applyFilters({dc:''})),prv=p?dcAgg(applyFilters({dc:'',m:p.m})):[],pm={},all=r=>zoneAgg(r.map(x=>({...x,zone:'ALL'})))[0];prv.forEach(x=>pm[x.code]=x);
+function dcPageList(ids){const p=prevSpec(),cur=dcAgg(applyFilters({dc:''})),prv=p?dcAgg(applyFilters({dc:'',m:p.m})):[],pm={},all=r=>zoneAgg(r.map(x=>({...x,zone:'ALL'})))[0];prv.forEach(x=>pm[x.dcCode]=x);
  const T=all(applyFilters({dc:''})),PT=p?all(applyFilters({dc:'',m:p.m})):null;
  return ids.map(id=>{const m=BWM.find(x=>x.id===id),f=o=>{const v=o?m.f(o):NaN;return Number.isFinite(v)?v:null};
   return{file:'DC-'+id,sys:'Vehicle P&L',kpi:{name:m.l.replace(' %',''),dim:typeLabel()+(S.zone?' · '+S.zone:''),unit:m.pct?'%':m.u==='บาท'?'baht':'num',dec:m.pct?1:0,dir:m.hi?1:-1},
    period:{th:S.mode==='month'?'ประจำเดือน':'สะสม',label:rangeLabel(),prev:p?p.l:''},total:{v:f(T),pv:PT?f(PT):null},
-   rows:cur.filter(x=>!m.min||x.vehicleCount>=m.min).map(x=>({name:x.dcName||x.name,v:f(x),n:x.vehicleCount,pv:p?f(pm[x.code]):null})),unitN:'คัน',logo:LOGO,fontCss:fontCss(),note:m.min?'อัตรา: เฉพาะ DC ที่มี ≥ '+m.min+' คัน':''}})}
+   rows:cur.filter(x=>!m.min||x.vehicleCount>=m.min).map(x=>({name:x.dcName||x.name,v:f(x),n:x.vehicleCount,pv:p?f(pm[x.dcCode]):null})),unitN:'คัน',logo:LOGO,fontCss:fontCss(),note:m.min?'อัตรา: เฉพาะ DC ที่มี ≥ '+m.min+' คัน':''}})}
 {const _oe=openExport;openExport=function(){_oe.apply(this,arguments);if(!window.NXDC)return;const b=document.querySelector('[data-act="doxlsx"]');if(b)NXDC.ui(b.parentElement,{kpis:BWM.map(m=>[m.id,m.l]),build:dcPageList,save,stamp,say})}}
 const SECS=[['kpi','KPI และต้นทุนต่อหน่วย'],['trend','รายได้ ค่าใช้จ่าย ผลสุทธิรายเดือน'],['cost','สัดส่วนค่าใช้จ่าย'],['zone','ผลรายภาค'],['dc','DC ผลสุทธิต่ำสุด 10 อันดับ'],['type','ผลแยกประเภทรถ (Dry/Cool)'],['cmp','เทียบรายเดือนตาม DC'],['worst','รถที่ขาดทุนสูงสุด'],['issues','ประเด็นที่ควรตรวจสอบ'],['rows','ข้อมูลรายการ (เฉพาะ Excel)'],...BWM.map(m=>['bw_'+m.id,'ดีสุด/แย่สุด · '+m.l])];
 const typeRows=()=>{const r=applyFilters({type:''}),by={};r.forEach(x=>{(by[x.vtype||'ไม่ระบุ']=by[x.vtype||'ไม่ระบุ']||[]).push(x)});return Object.keys(by).sort().map(t=>{const z=zoneAgg(by[t].map(x=>({...x,zone:t})))[0];return{...z,vtype:t}})};
