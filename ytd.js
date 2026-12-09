@@ -41,8 +41,11 @@ const YQ=[['revenue','รายได้','b',1],['fuel','ค่าน้ำม�
 function yqVals(a){const o={revenue:0,fuel:0,driver:0,repair:0,installment:0,net:0,vm:0};a.forEach(x=>Object.keys(o).forEach(k=>o[k]+=+x[k]||0));o.cost=o.fuel+o.driver+o.repair+o.installment;o.margin=pctOf(o.net,o.revenue);o.costpr=pctOf(o.cost,o.revenue);o.cpv=o.vm?o.cost/o.vm:NaN;return o}
 const yqHas=()=>yBaseOn()&&Array.isArray(YB.months)&&YB.months.length>0;
 function yqModel(M){if(!yqHas())return null;const shift=m=>(+m.slice(0,4)-1)+m.slice(4),bm={};YB.months.forEach(x=>bm[x.m]=x);const cm={};M.per.forEach(x=>cm[x.m]={...x,vm:x.n});
- const pairs=M.ms.filter(m=>bm[shift(m)]).map(m=>({m,c:cm[m],p:bm[shift(m)]})),endP=pairs.find(x=>x.m===M.end)||null;
- return{pairs,end:endP?{m:endP.m,c:yqVals([endP.c]),p:yqVals([endP.p])}:null,rng:pairs.length?{c:yqVals(pairs.map(x=>x.c)),p:yqVals(pairs.map(x=>x.p)),from:pairs[0].m,to:pairs[pairs.length-1].m}:null,bm,shift}}
+ const pairs=M.ms.filter(m=>bm[shift(m)]).map(m=>({m,c:cm[m],p:bm[shift(m)]}));
+ /* the single month to compare is picked on the page (any month of this year that the previous year also has); default = the YTD end month */
+ const avail=months.filter(m=>m.slice(0,4)===yYear()&&bm[shift(m)]),sel=avail.includes(YS.qmo)?YS.qmo:avail.includes(M.end)?M.end:avail.filter(m=>m<=M.end).pop()||avail[avail.length-1]||null;
+ const selRows=sel?applyFilters({mode:'month',m:sel}):[],selC=sel?(()=>{const x={vm:selRows.length,revenue:0,net:0};YCAT.forEach(([k])=>x[k]=selRows.reduce((a,r)=>a+r[k],0));x.revenue=selRows.reduce((a,r)=>a+r.revenue,0);x.net=selRows.reduce((a,r)=>a+r.net,0);return x})():null;
+ return{pairs,avail,end:sel?{m:sel,c:yqVals([selC]),p:yqVals([bm[shift(sel)]])}:null,rng:pairs.length?{c:yqVals(pairs.map(x=>x.c)),p:yqVals(pairs.map(x=>x.p)),from:pairs[0].m,to:pairs[pairs.length-1].m}:null,bm,shift}}
 /* change text + good/bad for one row of YQ */
 function yqChg(q,c,p){const[k,,t,hi]=q;if(!Number.isFinite(c)||!Number.isFinite(p))return{t:'–',g:null};
  if(t==='p'){const d=c-p;return{t:(d>0?'+':d<0?'−':'')+fmtN(Math.abs(d),1)+' pt',g:Math.abs(d)<.05?null:hi?d>0:d<0}}
@@ -99,19 +102,20 @@ YS.qm='net';
 const YQM=[['net','ผลสุทธิ'],['revenue','รายได้'],['cost','ค่าใช้จ่ายรวม'],['fuel','ค่าน้ำมัน'],['driver','ค่าจ้างคนขับ'],['repair','ค่าซ่อมแซม'],['installment','ค่างวดรถ'],['margin','อัตรากำไร %'],['costpr','ค่าใช้จ่ายต่อรายได้ %'],['cpv','ค่าใช้จ่ายต่อคัน']];
 function yqSvg(M,Q,P,W,H){const y=+yYear(),k=YS.qm,pc=k==='margin'||k==='costpr',labs=[],a=[],b=[],cm={};M.per.forEach(x=>cm[x.m]=yqVals([{...x,vm:x.n}]));
  for(let i=1;i<=12;i++){const mm=String(i).padStart(2,'0');labs.push(thMonthNames[i]);a.push(cm[y+'-'+mm]?cm[y+'-'+mm][k]:NaN);const bp=Q.bm[(y-1)+'-'+mm];b.push(bp?yqVals([bp])[k]:NaN)}
- const mk=+M.end.slice(5)-1;return lineChart({labels:labs,series:[{name:thY(y),color:P.s[0],vals:a},{name:thY(y-1),color:P.s[1],vals:b}],fmt:(v,f)=>pc?fmtN(v,1)+'%':f?fmtSigned(v)+' บาท':fmtS(v),P,W,H,mark:mk})}
+ const mk=Q.end?+Q.end.m.slice(5)-1:-1;return lineChart({labels:labs,series:[{name:thY(y),color:P.s[0],vals:a},{name:thY(y-1),color:P.s[1],vals:b}],fmt:(v,f)=>pc?fmtN(v,1)+'%':f?fmtSigned(v)+' บาท':fmtS(v),P,W,H,mark:mk})}
 function yqSection(M,P){if(!YB||+YB.y!==+yYear()-1)return'';
  if(yFiltered())return`<section class="card"><h2>เทียบเดือนเดียวกันของปีก่อน</h2><p class="note">ผลปีก่อนเป็นยอดรวมทั้งบริษัท จึงเทียบได้เฉพาะเมื่อไม่ได้กรองภาค DC ประเภทรถ สถานะรายได้ หรือทะเบียน</p></section>`;
  if(!Array.isArray(YB.months)||!YB.months.length)return`<section class="card"><h2>เทียบเดือนเดียวกันของปีก่อน</h2><p class="note">ผลปีก่อนที่บันทึกไว้มีแค่ยอดรวม นำเข้าไฟล์ Excel ปีก่อนอีกครั้งที่ท้ายหน้านี้ ระบบจะเก็บยอดรายเดือนเพิ่มเพื่อเปิดการเทียบนี้</p></section>`;
- const Q=yqModel(M),E=Q.end,R=Q.rng,em=thMonthLabel(M.end).split(' ')[0],y0=thY(yYear()),y1=thY(+yYear()-1);
+ const Q=yqModel(M),E=Q.end,R=Q.rng,em=E?thMonthLabel(E.m).split(' ')[0]:'–',y0=thY(yYear()),y1=thY(+yYear()-1);
  if(!R)return`<section class="card"><h2>เทียบเดือนเดียวกันของปีก่อน</h2><p class="note">ปีก่อนมีข้อมูล ${esc(yBaseLabel())} แต่ช่วง YTD ที่เลือกยังไม่มีเดือนเดียวกัน</p></section>`;
  const cell=(q,o)=>o?`<td>${yqFmt(q,o.c[q[0]])}</td><td>${yqFmt(q,o.p[q[0]])}</td><td>${(c=>gb(c.g,c.t))(yqChg(q,o.c[q[0]],o.p[q[0]]))}</td>`:'<td>–</td><td>–</td><td>–</td>';
- const th=`<tr><th rowspan="2">รายการ</th><th colspan="3">${E?esc(em):'เดือน '+esc(em)+' (ปีก่อนไม่มี)'}</th><th colspan="3">ช่วงเดียวกัน ${esc(yqRange(R))}</th></tr><tr><th>${y0}</th><th>${y1}</th><th>เปลี่ยน</th><th>${y0}</th><th>${y1}</th><th>เปลี่ยน</th></tr>`;
+ const th=`<tr><th rowspan="2">รายการ</th><th colspan="3">${esc(em)} (เดือนที่เลือก)</th><th colspan="3">ช่วงเดียวกัน ${esc(yqRange(R))}</th></tr><tr><th>${y0}</th><th>${y1}</th><th>เปลี่ยน</th><th>${y0}</th><th>${y1}</th><th>เปลี่ยน</th></tr>`;
  const body=YQ.map(q=>`<tr${q[0]==='net'||q[0]==='cost'?' class="sum"':''}><td style="text-align:left">${esc(q[1])}</td>${cell(q,E)}${cell(q,R)}</tr>`).join('');
- const mrow=x=>{const c=yqVals([{...x.c,vm:x.c.n}]),p=yqVals([x.p]),ch=q=>(o=>gb(o.g,o.t))(yqChg(q,c[q[0]],p[q[0]]));return`<tr${x.m===M.end?' class="sel"':''}><td style="text-align:left">${esc(thMonthLabel(x.m))}</td><td>${fmt(c.revenue)}</td><td>${ch(YQ[0])}</td><td>${fmt(c.cost)}</td><td>${ch(YQ[5])}</td><td>${fmtSigned(c.net)}</td><td>${ch(YQ[6])}</td><td>${fmtP(c.costpr)}</td><td>${ch(YQ[8])}</td></tr>`};
+ const mrow=x=>{const c=yqVals([{...x.c,vm:x.c.n}]),p=yqVals([x.p]),ch=q=>(o=>gb(o.g,o.t))(yqChg(q,c[q[0]],p[q[0]]));return`<tr${E&&x.m===E.m?' class="sel"':''} data-ytd="qmo:${x.m}" style="cursor:pointer"><td style="text-align:left">${esc(thMonthLabel(x.m))}</td><td>${fmt(c.revenue)}</td><td>${ch(YQ[0])}</td><td>${fmt(c.cost)}</td><td>${ch(YQ[5])}</td><td>${fmtSigned(c.net)}</td><td>${ch(YQ[6])}</td><td>${fmtP(c.costpr)}</td><td>${ch(YQ[8])}</td></tr>`};
+ const msel=`<div class="tools" style="justify-content:center"><label style="display:flex;align-items:center;gap:8px">เลือกเดือนที่จะเทียบ <select id="f-yqmo" aria-label="เดือนที่จะเทียบกับปีก่อน">${Q.avail.map(m=>`<option value="${m}"${E&&m===E.m?' selected':''}>${esc(thMonthLabel(m))} เทียบ ${esc(thMonthLabel(Q.shift(m)))}</option>`).join('')}</select></label></div>`;
  const sel=`<select id="f-yqm" aria-label="ตัวชี้วัดในกราฟ" style="flex:0 1 240px">${YQM.map(([k,t])=>`<option value="${k}"${k===YS.qm?' selected':''}>${esc(t)}</option>`).join('')}</select>`;
- return`<section class="card"><h2>เทียบเดือนเดียวกันของปีก่อน</h2><p class="note">${esc(y0)} เทียบ ${esc(y1)} เดือนต่อเดือน · ปีก่อนมีข้อมูล ${esc(yBaseLabel())} · ยอดเงินเทียบเป็น % ผลสุทธิเทียบเป็นบาท อัตราเทียบเป็น pt · น้ำเงิน = ดีขึ้น แดง = แย่ลง</p>
- <div class="tw"><table class="t" id="tb-yq">${th}<tbody>${body}</tbody></table></div>
+ return`<section class="card"><h2>เทียบเดือนเดียวกันของปีก่อน</h2><p class="note">${esc(y0)} เทียบ ${esc(y1)} · เลือกเดือนเองได้ (หรือกดแถวในตารางรายเดือนด้านล่าง) · ปีก่อนมีข้อมูล ${esc(yBaseLabel())} · ยอดเงินเทียบเป็น % ผลสุทธิเทียบเป็นบาท อัตราเทียบเป็น pt · น้ำเงิน = ดีขึ้น แดง = แย่ลง</p>
+ ${msel}<div class="tw"><table class="t" id="tb-yq"><thead>${th}</thead><tbody>${body}</tbody></table></div>
  <div style="margin-top:14px"><div class="tools" style="justify-content:center">${sel}</div><div class="chart">${yqSvg(M,Q,P,WF(),Math.round(Math.min(300,Math.max(230,WF()*.3))))}</div>${LEG([[P.s[0],y0],[P.s[1],y1]])}</div><div style="margin-top:10px">
  <div class="tw"><table class="t" id="tb-yqm"><thead><tr><th>เดือน</th><th>รายได้</th><th>เทียบ</th><th>ค่าใช้จ่าย</th><th>เทียบ</th><th>ผลสุทธิ</th><th>เทียบ</th><th>ค่าใช้จ่าย/รายได้</th><th>เทียบ</th></tr></thead><tbody>${Q.pairs.map(mrow).join('')}</tbody></table></div></div></section>`}
 VIEW.ytd=()=>{const M=ytdModel(),P=pal(),o=M.o,B=M.base,w=WF(),wh=WH(),C=yColors(P),dim=YS.dim,D=ytdDim(dim);
@@ -150,10 +154,11 @@ function ytdParseBase(R){const h=(R[0]||[]).map(x=>String(x==null?'':x).trim()),
  L.sort((a,b)=>a.m.localeCompare(b.m));const s=k=>L.reduce((a,x)=>a+x[k],0);
  return{y:ys[0],from:L[0].m,to:L[L.length-1].m,n:new Set(L.map(x=>x.m)).size,vm:s('vm'),revenue:s('revenue'),fuel:s('fuel'),driver:s('driver'),repair:s('repair'),installment:s('installment'),net:s('net'),months:L.map(x=>({m:x.m,vm:x.vm,revenue:x.revenue,fuel:x.fuel,driver:x.driver,repair:x.repair,installment:x.installment,net:x.net}))}}
 const yBaseRefresh=()=>{const b=document.getElementById('ytd-base');if(b)b.innerHTML=yBaseCard()};
-document.addEventListener('change',e=>{if(e.target.id==='f-yqm'){YS.qm=e.target.value;render(true)}});
+document.addEventListener('change',e=>{if(e.target.id==='f-yqm'){YS.qm=e.target.value;render(true)}else if(e.target.id==='f-yqmo'){YS.qmo=e.target.value;render(true)}});
 document.addEventListener('change',async e=>{if(e.target.id!=='ytd-base-f'||!e.target.files.length)return;YS.imp=null;try{const f=e.target.files[0],wb=XLSX.read(await f.arrayBuffer(),{type:'array'}),R=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:null});YS.imp=ytdParseBase(R);YS.msg='ตรวจยอดด้านล่างแล้วกดบันทึก'}catch(x){YS.msg='อ่านไฟล์ไม่สำเร็จ: '+x.message}yBaseRefresh()});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-ytd]');if(!b)return;const[a,v]=b.dataset.ytd.split(':');
  if(a==='dim'){YS.dim=v;render(true);return}
+ if(a==='qmo'){YS.qmo=b.dataset.ytd.slice(4);render(true);return}
  if(a==='export'){ytdExport();return}
  if(a==='save'&&YS.imp){b.disabled=true;YS.msg='กำลังบันทึก…';yBaseRefresh();try{await api({a:'settings',data:{ytdBase:{...YS.imp,at:new Date().toISOString().slice(0,10)}}});YS.msg='บันทึกแล้ว กำลังโหลดใหม่…';yBaseRefresh();setTimeout(()=>location.reload(),600)}catch(x){YS.msg='บันทึกไม่สำเร็จ: '+x.message;yBaseRefresh()}return}
  if(a==='del'){if(!YS.del){YS.del=1;yBaseRefresh();return}YS.msg='กำลังลบ…';yBaseRefresh();try{await api({a:'settings',data:{ytdBase:null}});location.reload()}catch(x){YS.msg='ลบไม่สำเร็จ: '+x.message;YS.del=0;yBaseRefresh()}return}
