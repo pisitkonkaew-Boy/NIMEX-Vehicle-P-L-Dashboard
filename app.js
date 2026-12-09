@@ -188,6 +188,7 @@ function renderShell(){
  const dcs=[...dcNames.entries()].filter(([c])=>!S.zone||zoneOf(c)===S.zone).sort((a,b)=>a[0].localeCompare(b[0]));
  const ae=document.activeElement&&document.activeElement.id==='f-plate';
  $('#filters').innerHTML=`<select id="f-month" aria-label="เดือน">${mo.map(([v,t])=>opt(v,t,yt&&S.m==='ALL'?lastM:S.m)).join('')}</select><select id="f-zone" aria-label="ภาค">${opt('','ทุกภาค',S.zone)}${zones.map(z=>opt(z,z,S.zone)).join('')}</select><select id="f-dc" aria-label="DC">${opt('','ทุก DC',S.dc)}${dcs.map(([c,n])=>opt(c,n,S.dc)).join('')}</select><select id="f-rev" aria-label="สถานะรายได้">${opt('','ทุกสถานะรายได้',S.rev)}${opt('มีรายได้','มีรายได้',S.rev)}${opt('ไม่มีรายได้','ไม่มีรายได้',S.rev)}</select><input type="search" id="f-plate" placeholder="ค้นหาทะเบียน" aria-label="ค้นหาทะเบียนรถ" value="${esc(S.plate)}">`;
+ if(yt&&typeof ytdShell==='function')ytdShell();
  if(ae){const n=$('#f-plate');n.focus();const l=n.value.length;try{n.setSelectionRange(l,l)}catch(x){}}
  const nav=i=>PAGES.map(p=>`<button data-act="page:${p[0]}"${S.page===p[0]?' aria-current="page"':''}>${ic(p[0])}<span>${p[i]}</span></button>`).join('');
  $('#tab').innerHTML=nav(2);$('#rail-nav').innerHTML=nav(1)}
